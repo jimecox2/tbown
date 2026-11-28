@@ -110,7 +110,7 @@ docker compose up -d || die "docker compose up failed - see the message above."
 # --- 6. health --------------------------------------------------------------------------------
 printf 'Waiting for %s' "$STACK_CONTAINER"
 state=""
-for _ in $(seq 1 60); do
+for _ in $(seq 1 "${STACK_WAIT_TRIES:-60}"); do   # 3 s each; a stack may set more
   state=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$STACK_CONTAINER" 2>/dev/null)
   case "$state" in healthy|running|unhealthy|exited|dead) break ;; esac
   printf '.'; sleep 3

@@ -15,4 +15,7 @@ Files:
 | `seed-uploads.tar.gz` | Strapi `public/uploads` |
 | `SHA256SUMS` | checksums, checked by the restore script |
 
+The dump is a Strapi 4 database. A Strapi 5 tbbe migrates it the first time it starts after the restore
+(a few minutes; see section 18 of the deploy guide).
+
 The first Strapi administrator login is listed in the release notes; change its password on first use.

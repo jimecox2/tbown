@@ -32,6 +32,7 @@ Contents
   - [15. New env variables added, how to deploy them to existing environments?](#15-new-env-variables-added-how-to-deploy-them-to-existing-environments)
   - [16. Change a key, for example a new Strapi admin token](#16-change-a-key-for-example-a-new-strapi-admin-token)
   - [17. The blog (optional)](#17-the-blog-optional)
+  - [18. Upgrade an environment to Strapi 5](#18-upgrade-an-environment-to-strapi-5)
 
 ## 1. Who does what
 
@@ -471,3 +472,42 @@ The blog is two containers: `tbblog-strapi` (Strapi 5: the articles and the edit
 3. *Settings → Webhooks* → *Create new webhook*: URL `http://tbblog-web:3011/api/revalidate`, header `Authorization` = `Bearer <TBBLOG_REVALIDATE_SECRET>` (from `$TB/secrets.env`), events *Entry*: publish, unpublish, update, delete. A published article then shows on the blog at once.
 
 **A blog installed by hand before tbown had it** (its folder is `$TB/tbblog` with `strapi.env.local`, `web.env.local` and `uploads/`): nothing to copy. The push leaves those files and the images alone, and `03-make-passwords.sh` (run by `deploy-all.sh`) takes their secrets into `secrets.env` the first time, so the database password, the logins, the API tokens and the webhook keep working. `deploy.sh` then checks that the `tbblog` role accepts that password. Once the blog runs from tbown you may delete the two old files.
+
+## 18. Upgrade an environment to Strapi 5
+
+From November 2026 the tbbe image runs Strapi 5 (Node 22). Its first start migrates the Strapi 4 database in
+place. **That cannot be undone**: the only way back is the backup made just before.
+
+**Before you start**, the environment must already run:
+
+- app images built on or after 28 Nov 2026 (`tbrun`, `tbwwwp`, `tbhelpapp`). They work with Strapi 4 and Strapi 5,
+  so they go first, on Strapi 4;
+- a Strapi 4 tbbe that allows the `Strapi-Response-Format` header in CORS (built on or after 27 Nov 2026).
+  Without it every browser call to Strapi fails.
+
+**Upgrade**, on the server:
+
+```bash
+docker inspect -f '{{.Config.Image}}' tbbe   # note the Strapi 4 tag: you roll back to it
+bash $TB/scripts/05-backup.sh                  # the backup to roll back to; note its folder
+cd $TB/tbbe && ./deploy.sh                     # type the Strapi 5 tag; the first start takes a few minutes
+docker logs --tail 50 tbbe                     # "Strapi started successfully"
+```
+
+**Check:** the backend admin (`https://<BACKEND_HOST>/admin`) logs in and shows the content; the website pricing page
+lists the products; a user logs in to the app and publishes; Timebars Cloud opens the dashboard. The Strapi API token
+in `secrets.env` should keep working; if Cloud or the website answer 401, make a new one (section 16).
+
+Strapi 5 logs a warning that the attribute `status` of article, help-article and tbdocument is reserved. It is harmless.
+
+**Roll back** (Strapi 4 again):
+
+```bash
+cd $TB/tbbe && ./deploy.sh                     # type the Strapi 4 tag noted above
+bash $TB/scripts/04-restore.sh ~/backups/timebars/<folder>/strapi.dump ~/backups/timebars/<folder>/uploads.tar.gz
+```
+
+Strapi 4 may log errors on the migrated database between the two commands; the restore replaces that database.
+
+The apps need no change either way. The seed (`seed/seed.dump`) is still a Strapi 4 database: on a new server
+Strapi 5 migrates it on its first start after the restore.

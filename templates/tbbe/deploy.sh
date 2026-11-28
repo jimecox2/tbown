@@ -4,6 +4,7 @@ cd "$(dirname "$0")" || exit 1
 STACK_IMAGE=jimecox807/tbbe
 STACK_TAG_VAR=TBBE_TAG
 STACK_CONTAINER=tbbe
+STACK_WAIT_TRIES=200   # up to 10 minutes: the first Strapi 5 start migrates a Strapi 4 database
 STACK_REQUIRED="DATABASE_PASSWORD APP_KEYS API_TOKEN_SALT ADMIN_JWT_SECRET TRANSFER_TOKEN_SALT JWT_SECRET PUBLIC_URL CORS_ORIGINS"
 
 stack_check() {

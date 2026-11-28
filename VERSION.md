@@ -13,7 +13,7 @@ settings, the tag in `.env`, network `tbnet`).
 | Component | Image | Tag | Notes |
 |---|---|---|---|
 | App | `jimecox807/tbrun` | `2026.10.09` | one image for every hostname; reads `runtime-config.json`; offline worker per host |
-| Strapi backend | `jimecox807/tbbe` | `2026.10.09` | public URL, CORS origins and email sender from `.env.local` |
+| Strapi backend | `jimecox807/tbbe` | `2026.10.09` | public URL, CORS origins and email sender from `.env.local`. Strapi 5 from Nov 2026: its first start migrates a Strapi 4 database (one way, back up first; deploy guide section 18) |
 | Website | `jimecox807/tbwwwp` | `2026.10.09` | reads every address and key from `.env.local` at run time |
 | Timebars Cloud + AI (helpapp) | `jimecox807/tbhelpapp` | `2026.10.09` | routes `/api/ai/*` need your Gemini key; checks the Timebars Cloud login |
 | Blog Strapi 5 (optional, `BLOG_HOST`) | `jimecox807/tbblog-strapi` | `2026.10.24` | the blog's articles and editor accounts; own database `tbblog` on tbpgdb; admin at `https://<BLOG_ADMIN_HOST>/admin` |
