@@ -20,6 +20,10 @@ EMAIL_FROM=noreply@example.com
 EMAIL_REPLY_TO=
 # yes = Agilebars / Timebars / Costbars keep working offline after the first visit (needs trusted HTTPS)
 APP_OFFLINE=yes
+# Contact addresses users see for sales and for support (website Contact Us, Pricing, Quick Start; the apps'
+# Get Started page). Empty = Timebars Ltd.'s; SUPPORT_EMAIL empty = SALES_EMAIL.
+SALES_EMAIL=
+SUPPORT_EMAIL=
 # Other browser origins Strapi accepts, besides this environment's own names
 EXTRA_CORS_ORIGINS=https://checkout.stripe.com,http://localhost:*
 # Optional: your OpenProject address, e.g. https://op.example.com

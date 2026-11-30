@@ -39,7 +39,7 @@ HOSTS = [k for k, _, _ in NAMES]
 # The blog (tbblog: Strapi 5 + Next.js) is optional: an environment without BLOG_HOST has no tbblog folder
 BLOG_SETTINGS = ["BLOG_HOST", "BLOG_ADMIN_HOST"]
 SETTINGS = ["ACME_EMAIL", "EMAIL_FROM", "EMAIL_REPLY_TO", "APP_OFFLINE", "EXTRA_CORS_ORIGINS", "OP_URL", "HELP_EDITORS",
-            "LICENSING_MODE", "LICENCE_MANAGERS",
+            "LICENSING_MODE", "LICENCE_MANAGERS", "SALES_EMAIL", "SUPPORT_EMAIL",
             "SERVER_IP", "PROXY", "TLS", "LISTEN_IP"] + HOSTS + BLOG_SETTINGS
 KEYS = [k for k, _ in tbsecrets.KEYS]
 FIXED = {"POSTGRES_USER": "pgsuper", "STRAPI_DB_NAME": "strapi", "STRAPI_DB_USER": "strapi",
@@ -172,7 +172,7 @@ def resolve(env, sections):
     v["LISTEN_IP"] = v["LISTEN_IP"] or "127.0.0.1"
     if not v["SERVER_IP"]:
         warns.append("SERVER_IP is empty: DEPLOY.md shows <server IP> in the DNS records - fill it in later")
-    for k in ("EMAIL_FROM", "EMAIL_REPLY_TO", "ACME_EMAIL"):
+    for k in ("EMAIL_FROM", "EMAIL_REPLY_TO", "ACME_EMAIL", "SALES_EMAIL", "SUPPORT_EMAIL"):
         if v[k] and not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", v[k]):
             errs.append(f"{k}: '{v[k]}' is not an email address")
     for k in ("HELP_EDITORS", "LICENCE_MANAGERS"):
@@ -209,7 +209,8 @@ def render(v):
                  ("EMAIL_FROM", v["EMAIL_FROM"]), ("EMAIL_REPLY_TO", v["EMAIL_REPLY_TO"] or v["EMAIL_FROM"])],
         "tbwww": [("NEXTAUTH_URL", www), ("CLOUD_API_URL", f"{be}/api"), ("CLOUD_URL", cloud), ("CLOUD_HELP_URL", help_),
                   ("RUN_URL_AB", run["AB"]), ("RUN_URL_TB", run["TB"]), ("RUN_URL_CB", run["CB"]),
-                  ("HELP_EDITORS", v["HELP_EDITORS"]), ("TB_ENVIRONMENT", v["ENVIRONMENT"])],
+                  ("HELP_EDITORS", v["HELP_EDITORS"]), ("TB_ENVIRONMENT", v["ENVIRONMENT"]),
+                  ("SALES_EMAIL", v["SALES_EMAIL"]), ("SUPPORT_EMAIL", v["SUPPORT_EMAIL"])],
         "tbhelp": [("STRAPI_URL", "http://tbbe:1337/api"), ("NEXTAUTH_URL", cloud), ("CLOUD_API_URL", f"{be}/api"),
                    ("CLOUD_WWW_URL", www), ("CLOUD_HELP_URL", help_), ("RUN_URL_AB", run["AB"]), ("RUN_URL_TB", run["TB"]),
                    ("RUN_URL_CB", run["CB"]), ("HELP_EDITORS", v["HELP_EDITORS"]), ("TB_ENVIRONMENT", v["ENVIRONMENT"]),
@@ -229,6 +230,7 @@ def render(v):
     offline = v["APP_OFFLINE"] == "yes"
     sites = [{"host": v[f"APP_{p}_HOST"], "product": p, "offline": offline} for p in PRODUCTS]
     runtime = {"apiUrl": f"{be}/api", "wwwUrl": www, "cloudUrl": cloud, "helpUrl": help_, "opUrl": v["OP_URL"], "aiBaseUrl": "/ai",
+               "salesEmail": v["SALES_EMAIL"], "supportEmail": v["SUPPORT_EMAIL"],
                "sites": sites, "productPublicHost": {p: v[f"APP_{p}_HOST"] for p in PRODUCTS}}
     return env, runtime
 
@@ -257,7 +259,9 @@ def runtime_text(rt):
     return "\n".join(["{", f'  "apiUrl": {json.dumps(rt["apiUrl"])},', f'  "wwwUrl": {json.dumps(rt["wwwUrl"])},',
                       f'  "cloudUrl": {json.dumps(rt["cloudUrl"])},', f'  "helpUrl": {json.dumps(rt["helpUrl"])},',
                       f'  "opUrl": {json.dumps(rt["opUrl"])},',
-                      f'  "aiBaseUrl": {json.dumps(rt["aiBaseUrl"])},', '  "sites": [', ",\n".join(rows), "  ],",
+                      f'  "aiBaseUrl": {json.dumps(rt["aiBaseUrl"])},',
+                      f'  "salesEmail": {json.dumps(rt["salesEmail"])},', f'  "supportEmail": {json.dumps(rt["supportEmail"])},',
+                      '  "sites": [', ",\n".join(rows), "  ],",
                       f'  "productPublicHost": {json.dumps(rt["productPublicHost"])}', "}"]) + "\n"
 
 
