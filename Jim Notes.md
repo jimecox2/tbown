@@ -5,9 +5,20 @@ You only need these if you changed tbapps.conf.
 On lser: bash scripts/apply.sh, then 
 bash envs/STAGING/00-push-to-server.sh local /docker/compose
 bash envs/PROD/00-push-to-server.sh gmk1 ~/docker
+add any new secrets to jcox@lser: cd /docker/compose/tbApps, or cd /docker/tbApps
+then nano $TB/secrets.env
+
+bash scripts/03-make-passwords.sh && ./deploy-all.sh for stag and prod
+
 
 To check that the settings landed:
 docker exec tbhelpapp printenv LICENSING_MODE
+
+
+
+
+bash envs/STAGING/00-push-to-server.sh local /docker/compose
+
 
 
 # other options
@@ -15,7 +26,7 @@ on lser: cd /docker/compose/tbApps && ./deploy-all.sh
 On gmk1: cd ~/docker/tbApps && ./deploy-all.sh
 
  Or just cd ~/docker/tbApps/tbblog && ./deploy.sh, deploy all is better
-
+git push origin main && git push origin --delete claude/project-thread-2i9sju
 
 # NEW Redeploy STAGING and PROD with the blog (deploy-all shortcut)
 
