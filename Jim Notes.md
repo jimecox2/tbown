@@ -15,12 +15,6 @@ To check that the settings landed:
 docker exec tbhelpapp printenv LICENSING_MODE
 
 
-
-
-bash envs/STAGING/00-push-to-server.sh local /docker/compose
-
-
-
 # other options
 on lser: cd /docker/compose/tbApps && ./deploy-all.sh
 On gmk1: cd ~/docker/tbApps && ./deploy-all.sh
