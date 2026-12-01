@@ -31,20 +31,21 @@ OP_URL=
 # Keys: recommended is to leave them empty and paste them into secrets.env on each server (guide: keys
 # and passwords). Set here, they are copied into every environment's package.
 GEMINI_API_KEY=
-# Brevo SMTP (registration and password emails): SMTP login and SMTP key
+# Brevo has two kinds of login, both from SMTP & API in your Brevo account:
+#  - SMTP login + SMTP key: Strapi's registration and password emails
 SMTP_USER=
 SMTP_PASS=
-# Project alerts (Timebars Cloud > Notification Setup shows which are set). Empty = that channel is off.
-# Pushover push alerts: application token from pushover.net, and an optional default user key
-PUSHOVER_APP_TOKEN=
-PUSHOVER_USER_KEY=
-# Brevo texts and emails: API key xkeysib-... (not the SMTP key), SMS sender = registered toll-free number
-# with country code (e.g. 18005550199), alert email sender verified in Brevo (e.g. alerts@example.com)
+#  - API key xkeysib-... (not the SMTP key): Timebars Cloud's alert texts and alert emails. Texts also need the
+#    SMS sender (registered toll-free number with country code, e.g. 18005550199); alert emails need a sender
+#    verified in Brevo (e.g. alerts@example.com) and show NOTIFICATION_EMAIL_NAME (spaces allowed; empty = Timebars Alerts)
 BREVO_API_KEY=
 BREVO_SMS_SENDER=
 NOTIFICATION_EMAIL_FROM=
-# Name shown on alert emails (may contain spaces). Empty = Timebars Alerts
 NOTIFICATION_EMAIL_NAME=
+# Other project alert channels (Timebars Cloud > Notification Setup shows which are set). Empty = that channel is off.
+# Pushover push alerts: application token from pushover.net, and an optional default user key
+PUSHOVER_APP_TOKEN=
+PUSHOVER_USER_KEY=
 # Twilio texts: Account SID (AC...), Auth Token, Twilio number (e.g. +14165550199)
 TWILIO_ACCOUNT_SID=
 TWILIO_AUTH_TOKEN=
