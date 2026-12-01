@@ -26,6 +26,16 @@ KEYS = [  # pasted by you; empty = that feature is off
     ("STRAPI_ADMIN_TOKEN", "Strapi API token, Full access - made AFTER Strapi is up (guide: Strapi API token)"),
     ("STRIPE_SECRET_KEY", "only if you sell licences: sk_test_... (not PROD) or sk_live_... (PROD)"),
     ("STRIPE_PUBLISHABLE_KEY", "with the one above: pk_test_... or pk_live_..."),
+    # Project alerts (Timebars Cloud, Notification Setup page shows which are set). Empty = that channel is off.
+    ("BREVO_API_KEY", "Brevo API key xkeysib-... (SMTP & API -> API Keys; not the SMTP key) - alert texts and emails"),
+    ("BREVO_SMS_SENDER", "Brevo SMS sender: your registered toll-free number with country code, e.g. 18005550199"),
+    ("NOTIFICATION_EMAIL_FROM", "sender address for alert emails, verified in Brevo, e.g. alerts@yourcompany.com"),
+    ("TWILIO_ACCOUNT_SID", "optional, Twilio texts instead of Brevo: Account SID (AC...)"),
+    ("TWILIO_AUTH_TOKEN", "with the one above: Twilio Auth Token"),
+    ("TWILIO_PHONE_NUMBER", "with the one above: Twilio number, e.g. +14165550199"),
+    ("PUSHOVER_APP_TOKEN", "optional, Pushover push alerts: application token from pushover.net"),
+    ("PUSHOVER_USER_KEY", "optional default Pushover user key for people with none of their own"),
+    ("NOTIFICATION_STRAPI_KEY", "Strapi API token (read) for the scheduled alert run (send-notification.sh)"),
 ]
 PASSWORDS = ["POSTGRES_PASSWORD", "STRAPI_DB_PASSWORD", "PGADMIN_DEFAULT_PASSWORD", "APP_KEYS", "API_TOKEN_SALT",
              "ADMIN_JWT_SECRET", "TRANSFER_TOKEN_SALT", "JWT_SECRET", "WWW_NEXTAUTH_SECRET", "CLOUD_NEXTAUTH_SECRET"]
@@ -43,7 +53,10 @@ STACKS = {
     "tbwww": [("NEXTAUTH_SECRET", "WWW_NEXTAUTH_SECRET"), ("STRAPI_ADMIN_TOKEN", "STRAPI_ADMIN_TOKEN"),
               ("STRIPE_SECRET_KEY", "STRIPE_SECRET_KEY"), ("STRIPE_PUBLISHABLE_KEY", "STRIPE_PUBLISHABLE_KEY")],
     "tbhelp": [("GEMINI_API_KEY", "GEMINI_API_KEY"), ("NEXTAUTH_SECRET", "CLOUD_NEXTAUTH_SECRET"),
-               ("STRAPI_ADMIN_TOKEN", "STRAPI_ADMIN_TOKEN")],
+               ("STRAPI_ADMIN_TOKEN", "STRAPI_ADMIN_TOKEN")] + [(k, k) for k in (
+                   "BREVO_API_KEY", "BREVO_SMS_SENDER", "NOTIFICATION_EMAIL_FROM", "TWILIO_ACCOUNT_SID",
+                   "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER", "PUSHOVER_APP_TOKEN", "PUSHOVER_USER_KEY",
+                   "NOTIFICATION_STRAPI_KEY")],
     "tbblog/strapi": [("DATABASE_PASSWORD", "TBBLOG_DB_PASSWORD"), ("APP_KEYS", "TBBLOG_APP_KEYS"),
                       ("API_TOKEN_SALT", "TBBLOG_API_TOKEN_SALT"), ("ADMIN_JWT_SECRET", "TBBLOG_ADMIN_JWT_SECRET"),
                       ("TRANSFER_TOKEN_SALT", "TBBLOG_TRANSFER_TOKEN_SALT"), ("JWT_SECRET", "TBBLOG_JWT_SECRET"),
