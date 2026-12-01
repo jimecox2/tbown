@@ -34,6 +34,28 @@ GEMINI_API_KEY=
 # Brevo SMTP (registration and password emails): SMTP login and SMTP key
 SMTP_USER=
 SMTP_PASS=
+# Project alerts (Timebars Cloud > Notification Setup shows which are set). Empty = that channel is off.
+# Pushover push alerts: application token from pushover.net, and an optional default user key
+PUSHOVER_APP_TOKEN=
+PUSHOVER_USER_KEY=
+# Brevo texts and emails: API key xkeysib-... (not the SMTP key), SMS sender = registered toll-free number
+# with country code (e.g. 18005550199), alert email sender verified in Brevo (e.g. alerts@example.com)
+BREVO_API_KEY=
+BREVO_SMS_SENDER=
+NOTIFICATION_EMAIL_FROM=
+# Name shown on alert emails (may contain spaces). Empty = Timebars Alerts
+NOTIFICATION_EMAIL_NAME=
+# Twilio texts: Account SID (AC...), Auth Token, Twilio number (e.g. +14165550199)
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_PHONE_NUMBER=
+# Which sends texts when both are set: brevo or twilio. Empty = Brevo
+SMS_PROVIDER=
+# Scheduled alert run (send-notification.sh): Strapi API token (read), optional shared secret, and the
+# account whose alerts it checks
+NOTIFICATION_STRAPI_KEY=
+NOTIFICATION_CRON_SECRET=
+SYSTEM_ADMIN_EMAIL=
 # Who may push content into Strapi: Cloud's /update-help (help articles) and the website's /update-articles
 # (marketing). Comma-separated emails, no spaces; each must ALSO be an Administrator in Strapi. Empty = nobody.
 HELP_EDITORS=

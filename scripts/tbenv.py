@@ -40,6 +40,7 @@ HOSTS = [k for k, _, _ in NAMES]
 BLOG_SETTINGS = ["BLOG_HOST", "BLOG_ADMIN_HOST"]
 SETTINGS = ["ACME_EMAIL", "EMAIL_FROM", "EMAIL_REPLY_TO", "APP_OFFLINE", "EXTRA_CORS_ORIGINS", "OP_URL", "HELP_EDITORS",
             "LICENSING_MODE", "LICENCE_MANAGERS", "SALES_EMAIL", "SUPPORT_EMAIL",
+            "SMS_PROVIDER", "NOTIFICATION_EMAIL_NAME", "SYSTEM_ADMIN_EMAIL",
             "SERVER_IP", "PROXY", "TLS", "LISTEN_IP"] + HOSTS + BLOG_SETTINGS
 KEYS = [k for k, _ in tbsecrets.KEYS]
 FIXED = {"POSTGRES_USER": "pgsuper", "STRAPI_DB_NAME": "strapi", "STRAPI_DB_USER": "strapi",
@@ -172,7 +173,10 @@ def resolve(env, sections):
     v["LISTEN_IP"] = v["LISTEN_IP"] or "127.0.0.1"
     if not v["SERVER_IP"]:
         warns.append("SERVER_IP is empty: DEPLOY.md shows <server IP> in the DNS records - fill it in later")
-    for k in ("EMAIL_FROM", "EMAIL_REPLY_TO", "ACME_EMAIL", "SALES_EMAIL", "SUPPORT_EMAIL"):
+    v["SMS_PROVIDER"] = v["SMS_PROVIDER"].lower()
+    if v["SMS_PROVIDER"] not in ("", "brevo", "twilio"):
+        errs.append("SMS_PROVIDER must be brevo, twilio or empty")
+    for k in ("EMAIL_FROM", "EMAIL_REPLY_TO", "ACME_EMAIL", "SALES_EMAIL", "SUPPORT_EMAIL", "SYSTEM_ADMIN_EMAIL"):
         if v[k] and not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", v[k]):
             errs.append(f"{k}: '{v[k]}' is not an email address")
     for k in ("HELP_EDITORS", "LICENCE_MANAGERS"):
@@ -184,7 +188,7 @@ def resolve(env, sections):
     if v["OP_URL"] and not v["OP_URL"].startswith("http"):
         errs.append("OP_URL must start with https://")
     for k in SETTINGS + KEYS:
-        if re.search(r"\s", v[k]):
+        if k != "NOTIFICATION_EMAIL_NAME" and re.search(r"\s", v[k]):
             errs.append(f"{k} contains a space")
     return errs, warns, v
 
@@ -215,7 +219,9 @@ def render(v):
                    ("CLOUD_WWW_URL", www), ("CLOUD_HELP_URL", help_), ("RUN_URL_AB", run["AB"]), ("RUN_URL_TB", run["TB"]),
                    ("RUN_URL_CB", run["CB"]), ("HELP_EDITORS", v["HELP_EDITORS"]), ("TB_ENVIRONMENT", v["ENVIRONMENT"]),
                    ("LICENSING_MODE", v["LICENSING_MODE"]),
-                   ("LICENCE_MANAGERS", v["LICENCE_MANAGERS"] if v["LICENSING_MODE"] == "self-managed" else "")],
+                   ("LICENCE_MANAGERS", v["LICENCE_MANAGERS"] if v["LICENSING_MODE"] == "self-managed" else ""),
+                   ("SMS_PROVIDER", v["SMS_PROVIDER"]), ("NOTIFICATION_EMAIL_NAME", v["NOTIFICATION_EMAIL_NAME"]),
+                   ("SYSTEM_ADMIN_EMAIL", v["SYSTEM_ADMIN_EMAIL"])],
     }
     if v["BLOG_HOST"]:
         blog = https(v["BLOG_HOST"])
