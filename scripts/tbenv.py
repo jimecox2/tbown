@@ -39,11 +39,12 @@ HOSTS = [k for k, _, _ in NAMES]
 # The blog (tbblog: Strapi 5 + Next.js) is optional: an environment without BLOG_HOST has no tbblog folder
 BLOG_SETTINGS = ["BLOG_HOST", "BLOG_ADMIN_HOST"]
 SETTINGS = ["ACME_EMAIL", "EMAIL_FROM", "EMAIL_REPLY_TO", "APP_OFFLINE", "EXTRA_CORS_ORIGINS", "OP_URL", "HELP_EDITORS",
-            "LICENSING_MODE", "LICENCE_MANAGERS", "SALES_EMAIL", "SUPPORT_EMAIL",
+            "LICENSING_MODE", "LICENCE_MANAGERS", "GLOBAL_ADMIN", "ACTIVITY_RETENTION_MONTHS", "SALES_EMAIL", "SUPPORT_EMAIL",
             "SMS_PROVIDER", "NOTIFICATION_EMAIL_NAME", "SYSTEM_ADMIN_EMAIL",
             "SERVER_IP", "PROXY", "TLS", "LISTEN_IP"] + HOSTS + BLOG_SETTINGS
 KEYS = [k for k, _ in tbsecrets.KEYS]
 FIXED = {"POSTGRES_USER": "pgsuper", "STRAPI_DB_NAME": "strapi", "STRAPI_DB_USER": "strapi",
+         "ACTIVITY_DB_NAME": "tbactivity", "ACTIVITY_DB_USER": "tbactivity",
          "PGADMIN_DEFAULT_EMAIL": "admin@example.com"}
 # Where each container listens: (container:port on tbnet, the same on this machine only)
 TARGETS = {"tbrun": ("tbrun:80", "127.0.0.1:8687"), "tbbe": ("tbbe:1337", "127.0.0.1:1337"),
@@ -179,7 +180,10 @@ def resolve(env, sections):
     for k in ("EMAIL_FROM", "EMAIL_REPLY_TO", "ACME_EMAIL", "SALES_EMAIL", "SUPPORT_EMAIL", "SYSTEM_ADMIN_EMAIL"):
         if v[k] and not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", v[k]):
             errs.append(f"{k}: '{v[k]}' is not an email address")
-    for k in ("HELP_EDITORS", "LICENCE_MANAGERS"):
+    v["ACTIVITY_RETENTION_MONTHS"] = v["ACTIVITY_RETENTION_MONTHS"] or "6"
+    if not re.match(r"^[1-9][0-9]?$", v["ACTIVITY_RETENTION_MONTHS"]):
+        errs.append("ACTIVITY_RETENTION_MONTHS must be a whole number of months, 1 to 99")
+    for k in ("HELP_EDITORS", "LICENCE_MANAGERS", "GLOBAL_ADMIN"):
         for e in [e for e in v[k].split(",") if e]:
             if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", e):
                 errs.append(f"{k}: '{e}' is not an email address (comma separated, no spaces)")
@@ -214,14 +218,21 @@ def render(v):
         "tbwww": [("NEXTAUTH_URL", www), ("CLOUD_API_URL", f"{be}/api"), ("CLOUD_URL", cloud), ("CLOUD_HELP_URL", help_),
                   ("RUN_URL_AB", run["AB"]), ("RUN_URL_TB", run["TB"]), ("RUN_URL_CB", run["CB"]),
                   ("HELP_EDITORS", v["HELP_EDITORS"]), ("TB_ENVIRONMENT", v["ENVIRONMENT"]),
-                  ("SALES_EMAIL", v["SALES_EMAIL"]), ("SUPPORT_EMAIL", v["SUPPORT_EMAIL"])],
+                  ("SALES_EMAIL", v["SALES_EMAIL"]), ("SUPPORT_EMAIL", v["SUPPORT_EMAIL"]),
+                  ("ACTIVITY_URL", "http://tbactivity:3020")],
         "tbhelp": [("STRAPI_URL", "http://tbbe:1337/api"), ("NEXTAUTH_URL", cloud), ("CLOUD_API_URL", f"{be}/api"),
                    ("CLOUD_WWW_URL", www), ("CLOUD_HELP_URL", help_), ("RUN_URL_AB", run["AB"]), ("RUN_URL_TB", run["TB"]),
                    ("RUN_URL_CB", run["CB"]), ("HELP_EDITORS", v["HELP_EDITORS"]), ("TB_ENVIRONMENT", v["ENVIRONMENT"]),
                    ("LICENSING_MODE", v["LICENSING_MODE"]),
                    ("LICENCE_MANAGERS", v["LICENCE_MANAGERS"] if v["LICENSING_MODE"] == "self-managed" else ""),
                    ("SMS_PROVIDER", v["SMS_PROVIDER"]), ("NOTIFICATION_EMAIL_NAME", v["NOTIFICATION_EMAIL_NAME"]),
-                   ("SYSTEM_ADMIN_EMAIL", v["SYSTEM_ADMIN_EMAIL"])],
+                   ("SYSTEM_ADMIN_EMAIL", v["SYSTEM_ADMIN_EMAIL"]),
+                   ("ACTIVITY_URL", "http://tbactivity:3020"), ("GLOBAL_ADMIN", v["GLOBAL_ADMIN"])],
+        # user activity logging: its own database on tbpgdb; reads Strapi only (/users/me, /users)
+        "tbactivity": [("ACTIVITY_DB_HOST", "tbpgdb"), ("ACTIVITY_DB_PORT", "5432"),
+                       ("ACTIVITY_DB_NAME", FIXED["ACTIVITY_DB_NAME"]), ("ACTIVITY_DB_USER", FIXED["ACTIVITY_DB_USER"]),
+                       ("PORT", "3020"), ("STRAPI_URL", "http://tbbe:1337/api"),
+                       ("ACTIVITY_RETENTION_MONTHS", v["ACTIVITY_RETENTION_MONTHS"]), ("USER_SYNC_MINUTES", "60")],
     }
     if v["BLOG_HOST"]:
         blog = https(v["BLOG_HOST"])
@@ -235,7 +246,7 @@ def render(v):
                              ("TB_ENVIRONMENT", v["ENVIRONMENT"]), ("EDITOR_ROLES", "Content Editor"), ("STRAPI_MEDIA_URL", "")]
     offline = v["APP_OFFLINE"] == "yes"
     sites = [{"host": v[f"APP_{p}_HOST"], "product": p, "offline": offline} for p in PRODUCTS]
-    runtime = {"apiUrl": f"{be}/api", "wwwUrl": www, "cloudUrl": cloud, "helpUrl": help_, "opUrl": v["OP_URL"], "aiBaseUrl": "/ai",
+    runtime = {"apiUrl": f"{be}/api", "wwwUrl": www, "cloudUrl": cloud, "helpUrl": help_, "opUrl": v["OP_URL"], "aiBaseUrl": "/ai", "activityUrl": "/ev/",
                "salesEmail": v["SALES_EMAIL"], "supportEmail": v["SUPPORT_EMAIL"],
                "sites": sites, "productPublicHost": {p: v[f"APP_{p}_HOST"] for p in PRODUCTS}}
     return env, runtime
@@ -266,6 +277,7 @@ def runtime_text(rt):
                       f'  "cloudUrl": {json.dumps(rt["cloudUrl"])},', f'  "helpUrl": {json.dumps(rt["helpUrl"])},',
                       f'  "opUrl": {json.dumps(rt["opUrl"])},',
                       f'  "aiBaseUrl": {json.dumps(rt["aiBaseUrl"])},',
+                      f'  "activityUrl": {json.dumps(rt["activityUrl"])},',
                       f'  "salesEmail": {json.dumps(rt["salesEmail"])},', f'  "supportEmail": {json.dumps(rt["supportEmail"])},',
                       '  "sites": [', ",\n".join(rows), "  ],",
                       f'  "productPublicHost": {json.dumps(rt["productPublicHost"])}', "}"]) + "\n"
@@ -346,6 +358,7 @@ def deploy_md(v):
             "cd $TB/postgres && ./deploy.sh               # Enter = the tag in VERSION.md",
             "cd $TB/tbbe && ./deploy.sh",
             "bash $TB/scripts/04-restore.sh               # the seed data",
+            "cd $TB/tbactivity && ./deploy.sh             # activity logging: makes its database on tbpgdb the first time",
             "cd $TB/tbwww && ./deploy.sh",
             "cd $TB/tbhelp && ./deploy.sh",
             "cd $TB/tbrun && ./deploy.sh"]

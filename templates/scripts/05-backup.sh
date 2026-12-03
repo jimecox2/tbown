@@ -25,6 +25,9 @@ if [ -d "$ROOT/tbblog" ]; then
   docker exec tbpgdb pg_dump -U "$POSTGRES_USER" -d "${BLOG_DB:-tbblog}" -Fc > "$DEST/tbblog.dump"
   tar czf "$DEST/tbblog-uploads.tar.gz" -C "$ROOT/tbblog" uploads
 fi
+if [ -d "$ROOT/tbactivity" ] && docker exec tbpgdb psql -U "$POSTGRES_USER" -d postgres -Atc "select 1 from pg_database where datname = 'tbactivity'" | grep -q 1; then
+  docker exec tbpgdb pg_dump -U "$POSTGRES_USER" -d tbactivity -Fc > "$DEST/tbactivity.dump"   # user activity logs
+fi
 tar czf "$DEST/env-files.tar.gz" -C "$ROOT" $(cd "$ROOT" && ls -d secrets.env environment.env */.env */.env.local */.secrets.env */*/.env.local */*/.secrets.env tbblog/*.env.local */runtime-config.json proxy/Caddyfile 2>/dev/null)
 chmod 600 "$DEST"/*
 (cd "$DEST" && sha256sum * > SHA256SUMS)

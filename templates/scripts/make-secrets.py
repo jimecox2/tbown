@@ -37,9 +37,12 @@ KEYS = [  # pasted by you; empty = that feature is off
     ("PUSHOVER_USER_KEY", "optional default Pushover user key for people with none of their own"),
     ("NOTIFICATION_STRAPI_KEY", "Strapi API token (read) for the scheduled alert run (send-notification.sh)"),
     ("NOTIFICATION_CRON_SECRET", "optional: any long random text; the scheduled alert run (send-notification.sh) sends the same"),
+    # User activity logging (tbactivity). Empty = no account list and no account_created events; the rest still works.
+    ("STRAPI_READ_TOKEN", "Strapi API token, Custom: Users-permissions User find + findOne only - made AFTER Strapi is up; tbactivity's hourly user list"),
 ]
 PASSWORDS = ["POSTGRES_PASSWORD", "STRAPI_DB_PASSWORD", "PGADMIN_DEFAULT_PASSWORD", "APP_KEYS", "API_TOKEN_SALT",
-             "ADMIN_JWT_SECRET", "TRANSFER_TOKEN_SALT", "JWT_SECRET", "WWW_NEXTAUTH_SECRET", "CLOUD_NEXTAUTH_SECRET"]
+             "ADMIN_JWT_SECRET", "TRANSFER_TOKEN_SALT", "JWT_SECRET", "WWW_NEXTAUTH_SECRET", "CLOUD_NEXTAUTH_SECRET",
+             "ACTIVITY_DB_PASSWORD", "ACTIVITY_INGEST_KEY", "ACTIVITY_IP_SALT"]
 # The blog's own (only made when this environment has a blog: a tbblog folder). Its Strapi 5 never shares tbbe's.
 BLOG_PASSWORDS = ["TBBLOG_DB_PASSWORD", "TBBLOG_APP_KEYS", "TBBLOG_API_TOKEN_SALT", "TBBLOG_ADMIN_JWT_SECRET",
                   "TBBLOG_TRANSFER_TOKEN_SALT", "TBBLOG_JWT_SECRET", "TBBLOG_ENCRYPTION_KEY", "TBBLOG_AUTH_SECRET",
@@ -52,12 +55,14 @@ STACKS = {
              ("ADMIN_JWT_SECRET", "ADMIN_JWT_SECRET"), ("TRANSFER_TOKEN_SALT", "TRANSFER_TOKEN_SALT"),
              ("JWT_SECRET", "JWT_SECRET"), ("SMTP_USER", "SMTP_USER"), ("SMTP_PASS", "SMTP_PASS")],
     "tbwww": [("NEXTAUTH_SECRET", "WWW_NEXTAUTH_SECRET"), ("STRAPI_ADMIN_TOKEN", "STRAPI_ADMIN_TOKEN"),
-              ("STRIPE_SECRET_KEY", "STRIPE_SECRET_KEY"), ("STRIPE_PUBLISHABLE_KEY", "STRIPE_PUBLISHABLE_KEY")],
+              ("STRIPE_SECRET_KEY", "STRIPE_SECRET_KEY"), ("STRIPE_PUBLISHABLE_KEY", "STRIPE_PUBLISHABLE_KEY"),
+              ("ACTIVITY_INGEST_KEY", "ACTIVITY_INGEST_KEY")],
     "tbhelp": [("GEMINI_API_KEY", "GEMINI_API_KEY"), ("NEXTAUTH_SECRET", "CLOUD_NEXTAUTH_SECRET"),
-               ("STRAPI_ADMIN_TOKEN", "STRAPI_ADMIN_TOKEN")] + [(k, k) for k in (
+               ("STRAPI_ADMIN_TOKEN", "STRAPI_ADMIN_TOKEN"), ("ACTIVITY_INGEST_KEY", "ACTIVITY_INGEST_KEY")] + [(k, k) for k in (
                    "BREVO_API_KEY", "BREVO_SMS_SENDER", "NOTIFICATION_EMAIL_FROM", "TWILIO_ACCOUNT_SID",
                    "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER", "PUSHOVER_APP_TOKEN", "PUSHOVER_USER_KEY",
                    "NOTIFICATION_STRAPI_KEY", "NOTIFICATION_CRON_SECRET")],
+    "tbactivity": [(k, k) for k in ("ACTIVITY_DB_PASSWORD", "ACTIVITY_INGEST_KEY", "ACTIVITY_IP_SALT", "STRAPI_READ_TOKEN")],
     "tbblog/strapi": [("DATABASE_PASSWORD", "TBBLOG_DB_PASSWORD"), ("APP_KEYS", "TBBLOG_APP_KEYS"),
                       ("API_TOKEN_SALT", "TBBLOG_API_TOKEN_SALT"), ("ADMIN_JWT_SECRET", "TBBLOG_ADMIN_JWT_SECRET"),
                       ("TRANSFER_TOKEN_SALT", "TBBLOG_TRANSFER_TOKEN_SALT"), ("JWT_SECRET", "TBBLOG_JWT_SECRET"),

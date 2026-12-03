@@ -272,6 +272,7 @@ bash $TB/scripts/06-health-check.sh
 2. **Every name through the proxy.** Once the names resolve, run `bash $TB/scripts/07-check-urls.sh`. Every line should say OK.
 3. **Strapi admin password.** The seed brings Timebars Ltd.'s admin accounts; set your own. List them with `docker exec tbpgdb psql -U strapi -d strapi -Atc "select email from admin_users"`, then run `docker exec -it tbbe strapi admin:reset-user-password` (it asks for the email and the new password).
 4. **Strapi API token** (the website and Cloud need it). Open `https://<backend name>/admin` → *Settings* → *API Tokens* → **Create new API token**: name `<ENV>-server`, *Unlimited*, *Full access*. Paste it into `$TB/secrets.env` as `STRAPI_ADMIN_TOKEN=`, then run `bash $TB/scripts/03-make-passwords.sh && cd $TB && ./deploy-all.sh`.
+   Then a second, **read-only** token for activity logging: name `<ENV>-activity`, *Unlimited*, *Custom*, and tick only *Users-permissions → User → find* and *findOne*. Paste it as `STRAPI_READ_TOKEN=` and run the same two commands ([section 19](#19-user-activity-logging-tbactivity)).
 5. **Browser check.** Open each app name (the product matches the name), sign in with a demo account, check *Show License*, publish a dataset and open it on the dashboard, and ask the help assistant a question.
 6. **The blog** (only with `BLOG_HOST`): the steps in [section 17](#17-the-blog-optional).
 7. **Nightly backup** ([section 13](#13-backups-and-restore)).
@@ -511,3 +512,22 @@ Strapi 4 may log errors on the migrated database between the two commands; the r
 
 The apps need no change either way. The seed (`seed/seed.dump`) is still a Strapi 4 database: on a new server
 Strapi 5 migrates it on its first start after the restore.
+
+## 19. User activity logging (tbactivity)
+
+Container `tbactivity` (image `jimecox807/tbactivity`, port `127.0.0.1:3020`, network `tbnet`) stores who signed in,
+which pages and views were used and for how long, and counts of chosen app functions, from the website, Timebars
+Cloud and the app. Timebars Cloud shows them on its Activity pages: a company's Administrators and Project Managers
+see their own company, the emails in `GLOBAL_ADMIN` (tbapps.conf) see every company. Nothing is ever sent outside
+this server.
+
+- **Database**: its own database and role `tbactivity` on tbpgdb, made by `tbactivity/deploy.sh` the first time
+  (password `ACTIVITY_DB_PASSWORD` in `secrets.env`, made by `03-make-passwords.sh`). Strapi's database is not touched.
+- **Keys**: `ACTIVITY_INGEST_KEY` (shared with tbwww and tbhelp) and `ACTIVITY_IP_SALT` are made by
+  `03-make-passwords.sh`. `STRAPI_READ_TOKEN` is pasted (step 8.4); empty = no account list, the rest works.
+- **Retention**: `ACTIVITY_RETENTION_MONTHS` in tbapps.conf (default 6). Older months are dropped every day.
+- **Existing environment**: `bash scripts/apply.sh <ENV>`, push the package, then on the server
+  `bash $TB/scripts/03-make-passwords.sh && cd $TB && ./deploy-all.sh` (it deploys tbactivity before the apps).
+- **If it is stopped** the apps keep working and simply drop their events; nothing piles up on the server's disk.
+- **Backup**: `05-backup.sh` adds `tbactivity.dump`. Restore by hand if ever needed:
+  `docker exec -i tbpgdb pg_restore -U pgsuper -d tbactivity --clean < tbactivity.dump`.

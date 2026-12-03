@@ -11,7 +11,7 @@ LISTEN_IP=$(grep -s '^LISTEN_IP=' "$ROOT/environment.env" | cut -d= -f2-); LISTE
 echo "Environment: $(grep -s '^ENVIRONMENT=' "$ROOT/environment.env" | cut -d= -f2-)  (proxy: ${PROXY:-?})"
 echo "Containers (running tag / tag in VERSION.md):"
 BLOG=$([ -d "$ROOT/tbblog" ] && echo yes)
-pairs="postgres:tbpgdb tbbe:tbbe tbwww:tbwwwp tbhelp:tbhelpapp tbrun:tbrun"
+pairs="postgres:tbpgdb tbbe:tbbe tbactivity:tbactivity tbwww:tbwwwp tbhelp:tbhelpapp tbrun:tbrun"
 [ -n "$BLOG" ] && pairs="$pairs tbblog:tbblog-strapi tbblog:tbblog-web"
 for pair in $pairs; do
   stack=${pair%%:*}; c=${pair#*:}
@@ -34,6 +34,9 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: applicat
 case "$code" in 401|400) ok "AI service /api/ai/help (answered $code, as expected without a login)";; *) bad "AI service ($code)";; esac
 code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' http://$LISTEN_IP:8687/ai/help)
 case "$code" in 401|400) ok "App proxy /ai/ reaches the AI service ($code)";; *) bad "App proxy /ai/ ($code) - are tbrun and tbhelpapp both on network tbnet?";; esac
+code=$(curl -s -o /dev/null -w '%{http_code}' http://$LISTEN_IP:3020/health); [ "$code" = 200 ] && ok "Activity logging /health" || bad "Activity logging /health ($code)"
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' http://$LISTEN_IP:8687/ev/)
+case "$code" in 202) ok "App proxy /ev/ reaches activity logging (202)";; 404) printf '  \033[33m--\033[0m    %s\n' "App proxy /ev/ not in this tbrun image yet (activity events from tbrun are off)";; *) bad "App proxy /ev/ ($code) - are tbrun and tbactivity both on network tbnet?";; esac
 curl -fsS http://$LISTEN_IP:8687/sw.js 2>/dev/null | head -1 | grep -q TB-OFFLINE-SW && ok "App + offline worker" || bad "App sw.js"
 curl -fsS http://$LISTEN_IP:8687/runtime-config.json >/dev/null 2>&1 && ok "runtime-config.json served" || bad "runtime-config.json"
 if [ -n "$BLOG" ]; then

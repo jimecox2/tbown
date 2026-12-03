@@ -6,7 +6,7 @@
 #   cd $TB && ./deploy-all.sh --yes    takes every offered tag without asking
 # The blog has two tags, asked one after the other: tbblog-strapi, then tbblog-web.
 # It runs 02-create-volumes.sh, 03-make-passwords.sh, ./deploy.sh in postgres, tbbe, then 04-restore.sh (the
-# seed data, first deploy only), ./deploy.sh in tbwww, tbhelp, tbrun and tbblog (only with a blog), and
+# seed data, first deploy only), ./deploy.sh in tbactivity (a failure there only warns), tbwww, tbhelp, tbrun and tbblog (only with a blog), and
 # 06-health-check.sh. It never starts the proxy: with PROXY=caddy run  cd $TB/proxy && ./deploy.sh  yourself. Safe to run again: it keeps the passwords and the data, and recreates only the
 # containers whose image or settings changed. The same steps one by one: the guide, or DEPLOY.md.
 set -uo pipefail
@@ -31,10 +31,14 @@ bash scripts/03-make-passwords.sh || exit 1
 
 export TB_AUTO=1
 [ "${1:-}" = --yes ] && export TB_YES=1
-stacks="postgres tbbe tbwww tbhelp tbrun"
+stacks="postgres tbbe tbactivity tbwww tbhelp tbrun"
 [ -d tbblog ] && stacks="$stacks tbblog"     # the blog: only in environments with BLOG_HOST
 for s in $stacks; do
   step "$s"
+  if [ "$s" = tbactivity ]; then   # optional: the apps work without it, so a failure here does not stop the rest
+    (cd "$s" && ./deploy.sh) || { echo "WARNING: tbactivity did not deploy (see above); activity logging is off. The apps carry on."; continue; }
+    continue
+  fi
   (cd "$s" && ./deploy.sh) || die "Stopped at $s - fix the message above, then run ./deploy-all.sh again."
   if [ "$s" = tbbe ]; then
     # The seed goes in once, into a new database: the volume was made just now, Strapi has no users yet,

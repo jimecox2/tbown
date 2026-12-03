@@ -66,6 +66,12 @@ HELP_EDITORS=
 LICENSING_MODE=sales
 # Licence managers (self-managed only): comma-separated emails, no spaces; each must ALSO be an Administrator in Strapi.
 LICENCE_MANAGERS=
+# Timebars Ltd. staff for the Activity reports in Timebars Cloud: these see every customer's activity, in either
+# LICENSING_MODE. Comma-separated emails, no spaces. Empty = nobody (each company's Administrators and Project
+# Managers still see their own). On a customer's own install: that customer's own people.
+GLOBAL_ADMIN=
+# User activity logs (tbactivity): months of raw events kept. Empty = 6.
+ACTIVITY_RETENTION_MONTHS=6
 
 # Each environment:
 #   SERVER_IP  its server's address, for the DNS list in DEPLOY.md - may stay empty until you have it

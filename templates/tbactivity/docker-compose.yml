@@ -1,0 +1,26 @@
+# tbactivity: user activity logging (tbwww, Timebars Cloud and tbrun send events; Cloud's Activity reports read them).
+# Settings in .env.local, keys and passwords in .secrets.env (chmod 600), read at run time; the image tag in .env (deploy.sh).
+# Its own database `tbactivity` on tbpgdb (made by deploy.sh the first time). Reached by name over tbnet:
+# tbwww and tbhelpapp at http://tbactivity:3020, tbrun's nginx /ev/. Nothing on this server is public.
+services:
+  tbactivity:
+    image: jimecox807/tbactivity:${TBACTIVITY_TAG:?run ./deploy.sh first, it sets TBACTIVITY_TAG in .env}
+    container_name: tbactivity
+    restart: always
+    env_file: [.env.local, .secrets.env]   # settings (from apply) + keys and passwords (made where it runs)
+    environment:
+      NODE_ENV: production
+    ports:
+      - "127.0.0.1:3020:3020"
+    networks:
+      - tbnet
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3020/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+networks:
+  tbnet:
+    external: true          # shared by every Timebars container; created by deploy-all.sh

@@ -44,6 +44,18 @@ SQL
     docker inspect tbblog-strapi >/dev/null 2>&1 && docker restart tbblog-strapi >/dev/null && echo "Restarted tbblog-strapi."
   fi
 fi
+# The activity logging role, from tbactivity/.secrets.env
+if [ -d tbactivity ]; then
+  aval() { grep -hE "^$1=" tbactivity/.env.local tbactivity/.secrets.env | tail -1 | cut -d= -f2-; }
+  AUSER=$(aval ACTIVITY_DB_USER); APW=$(aval ACTIVITY_DB_PASSWORD)
+  if [ -n "$AUSER" ] && [ -n "$APW" ]; then
+    docker exec -i tbpgdb psql -v ON_ERROR_STOP=1 -U "$as" -d postgres -v usr="$AUSER" -v pw="$APW" >/dev/null <<'SQL'
+SELECT format('ALTER ROLE %I PASSWORD %L', :'usr', :'pw') WHERE EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'usr') \gexec
+SQL
+    echo "The activity role $AUSER now uses ACTIVITY_DB_PASSWORD from secrets.env (if it exists; tbactivity/deploy.sh makes it otherwise)."
+    docker inspect tbactivity >/dev/null 2>&1 && docker restart tbactivity >/dev/null && echo "Restarted tbactivity."
+  fi
+fi
 missing=$(docker exec tbpgdb psql -U "$as" -d postgres -Atc "select string_agg(r, ' ') from unnest(array['$SUPER','$APPUSER']) r where r not in (select rolname from pg_roles)")
 [ -z "$missing" ] || echo "WARNING: no role $missing in this database - it was not made by this package (restore a backup, or remove the volume: guide 7.3)."
 echo "The database now uses the passwords in secrets.env (roles $SUPER, $APPUSER). Data unchanged."
