@@ -70,8 +70,8 @@ LICENCE_MANAGERS=
 # LICENSING_MODE. Comma-separated emails, no spaces. Empty = nobody (each company's Administrators and Project
 # Managers still see their own). On a customer's own install: that customer's own people.
 GLOBAL_ADMIN=
-# User activity logs (tbactivity): months of raw events kept. Empty = 6.
-ACTIVITY_RETENTION_MONTHS=6
+# User activity logs (tbactivity): months kept, this one included (3 = this month and the two before). Empty = 3.
+ACTIVITY_RETENTION_MONTHS=3
 
 # Each environment:
 #   SERVER_IP  its server's address, for the DNS list in DEPLOY.md - may stay empty until you have it

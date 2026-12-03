@@ -525,7 +525,7 @@ this server.
   (password `ACTIVITY_DB_PASSWORD` in `secrets.env`, made by `03-make-passwords.sh`). Strapi's database is not touched.
 - **Keys**: `ACTIVITY_INGEST_KEY` (shared with tbwww and tbhelp) and `ACTIVITY_IP_SALT` are made by
   `03-make-passwords.sh`. `STRAPI_READ_TOKEN` is pasted (step 8.4); empty = no account list, the rest works.
-- **Retention**: `ACTIVITY_RETENTION_MONTHS` in tbapps.conf (default 6). Older months are dropped every day.
+- **Retention**: `ACTIVITY_RETENTION_MONTHS` in tbapps.conf (default 3: this month and the two before). Older months are dropped every day; no archive. The Global Admin can also clear logs by Customer ID or all at once on the Cloud Activity page.
 - **Existing environment**: `bash scripts/apply.sh <ENV>`, push the package, then on the server
   `bash $TB/scripts/03-make-passwords.sh && cd $TB && ./deploy-all.sh` (it deploys tbactivity before the apps).
 - **If it is stopped** the apps keep working and simply drop their events; nothing piles up on the server's disk.

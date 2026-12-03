@@ -180,7 +180,7 @@ def resolve(env, sections):
     for k in ("EMAIL_FROM", "EMAIL_REPLY_TO", "ACME_EMAIL", "SALES_EMAIL", "SUPPORT_EMAIL", "SYSTEM_ADMIN_EMAIL"):
         if v[k] and not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", v[k]):
             errs.append(f"{k}: '{v[k]}' is not an email address")
-    v["ACTIVITY_RETENTION_MONTHS"] = v["ACTIVITY_RETENTION_MONTHS"] or "6"
+    v["ACTIVITY_RETENTION_MONTHS"] = v["ACTIVITY_RETENTION_MONTHS"] or "3"
     if not re.match(r"^[1-9][0-9]?$", v["ACTIVITY_RETENTION_MONTHS"]):
         errs.append("ACTIVITY_RETENTION_MONTHS must be a whole number of months, 1 to 99")
     for k in ("HELP_EDITORS", "LICENCE_MANAGERS", "GLOBAL_ADMIN"):
