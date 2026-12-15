@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # 05-backup.sh — nightly backup: Strapi database (pg_dump), Strapi uploads, and this environment's settings
 # (secrets.env, environment.env, each stack's .env.local, .secrets.env and .env, runtime-config.json, Caddyfile),
-# and with a blog its database (tbblog.dump) and uploaded images (tbblog-uploads.tar.gz).
+# and with a blog its database (tbblog.dump) and uploaded images (tbblog-uploads.tar.gz), and with Project trends
+# the trend snapshots (tbtrend.dump).
 # Keeps KEEP_DAYS days. Copy the backup folder OFF this server too (your backup system).
 #   bash scripts/05-backup.sh [environment folder] [backup folder]
 # Cron (crontab -e as your admin user), every night at 02:15:
@@ -24,6 +25,10 @@ if [ -d "$ROOT/tbblog" ]; then
   BLOG_DB=$(grep -s '^DATABASE_NAME=' "$ROOT/tbblog/strapi/.env.local" | cut -d= -f2-)
   docker exec tbpgdb pg_dump -U "$POSTGRES_USER" -d "${BLOG_DB:-tbblog}" -Fc > "$DEST/tbblog.dump"
   tar czf "$DEST/tbblog-uploads.tar.gz" -C "$ROOT/tbblog" uploads
+fi
+if [ -d "$ROOT/tbtrend" ]; then   # trend snapshots: kept for good (AI estimating), so back them up
+  TREND_DB=$(grep -s '^DATABASE_NAME=' "$ROOT/tbtrend/.env.local" | cut -d= -f2-)
+  docker exec tbpgdb pg_dump -U "$POSTGRES_USER" -d "${TREND_DB:-tbtrend}" -Fc > "$DEST/tbtrend.dump"
 fi
 if [ -d "$ROOT/tbactivity" ] && docker exec tbpgdb psql -U "$POSTGRES_USER" -d postgres -Atc "select 1 from pg_database where datname = 'tbactivity'" | grep -q 1; then
   docker exec tbpgdb pg_dump -U "$POSTGRES_USER" -d tbactivity -Fc > "$DEST/tbactivity.dump"   # user activity logs

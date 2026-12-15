@@ -13,6 +13,8 @@ echo "Containers (running tag / tag in VERSION.md):"
 BLOG=$([ -d "$ROOT/tbblog" ] && echo yes)
 pairs="postgres:tbpgdb tbbe:tbbe tbactivity:tbactivity tbwww:tbwwwp tbhelp:tbhelpapp tbrun:tbrun"
 [ -n "$BLOG" ] && pairs="$pairs tbblog:tbblog-strapi tbblog:tbblog-web"
+TREND=$([ -d "$ROOT/tbtrend" ] && echo yes)
+[ -n "$TREND" ] && pairs="$pairs tbtrend:tbtrend-strapi"
 for pair in $pairs; do
   stack=${pair%%:*}; c=${pair#*:}
   s=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$c" 2>/dev/null) || s=missing
@@ -42,6 +44,13 @@ curl -fsS http://$LISTEN_IP:8687/runtime-config.json >/dev/null 2>&1 && ok "runt
 if [ -n "$BLOG" ]; then
   code=$(curl -s -o /dev/null -w '%{http_code}' http://$LISTEN_IP:1339/_health); [ "$code" = 204 ] && ok "Blog Strapi /_health" || bad "Blog Strapi /_health ($code)"
   code=$(curl -s -o /dev/null -w '%{http_code}' http://$LISTEN_IP:3011/);        [ "$code" = 200 ] && ok "Blog home page" || bad "Blog home page ($code)"
+fi
+if [ -n "$TREND" ]; then   # bound to this server only (never LISTEN_IP): no proxy route
+  code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:1340/_health); [ "$code" = 204 ] && ok "Trend Strapi /_health" || bad "Trend Strapi /_health ($code)"
+  docker exec tbhelpapp node -e "fetch('http://tbtrend-strapi:1340/_health').then(r=>process.exit(r.status<400?0:1),()=>process.exit(1))" 2>/dev/null \
+    && ok "Timebars Cloud reaches the trend Strapi over tbnet" || bad "Timebars Cloud cannot reach http://tbtrend-strapi:1340 - are both on network tbnet?"
+  grep -q '^TREND_STRAPI_TOKEN=.\+' "$ROOT/secrets.env" 2>/dev/null && ok "TREND_STRAPI_TOKEN set" \
+    || bad "TREND_STRAPI_TOKEN empty in secrets.env - DEPLOY.md, Project trends"
 fi
 echo "Machine:"
 df -h / | awk 'NR==2 {print "  disk used " $5 " of " $2}'

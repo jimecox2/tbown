@@ -39,6 +39,8 @@ KEYS = [  # pasted by you; empty = that feature is off
     ("NOTIFICATION_CRON_SECRET", "optional: any long random text; the scheduled alert run (send-notification.sh) sends the same"),
     # User activity logging (tbactivity). Empty = no account list and no account_created events; the rest still works.
     ("STRAPI_READ_TOKEN", "Strapi API token, Custom: Users-permissions User find + findOne only - made AFTER Strapi is up; tbactivity's hourly user list"),
+    # Project trends (only with TRENDS=yes). Empty = Timebars Cloud cannot store trend snapshots.
+    ("TREND_STRAPI_TOKEN", "trend Strapi (tbtrend-strapi) API token, Full access - made AFTER it is up (DEPLOY.md, Project trends)"),
 ]
 PASSWORDS = ["POSTGRES_PASSWORD", "STRAPI_DB_PASSWORD", "PGADMIN_DEFAULT_PASSWORD", "APP_KEYS", "API_TOKEN_SALT",
              "ADMIN_JWT_SECRET", "TRANSFER_TOKEN_SALT", "JWT_SECRET", "WWW_NEXTAUTH_SECRET", "CLOUD_NEXTAUTH_SECRET",
@@ -47,6 +49,9 @@ PASSWORDS = ["POSTGRES_PASSWORD", "STRAPI_DB_PASSWORD", "PGADMIN_DEFAULT_PASSWOR
 BLOG_PASSWORDS = ["TBBLOG_DB_PASSWORD", "TBBLOG_APP_KEYS", "TBBLOG_API_TOKEN_SALT", "TBBLOG_ADMIN_JWT_SECRET",
                   "TBBLOG_TRANSFER_TOKEN_SALT", "TBBLOG_JWT_SECRET", "TBBLOG_ENCRYPTION_KEY", "TBBLOG_AUTH_SECRET",
                   "TBBLOG_REVALIDATE_SECRET"]
+# The trend Strapi's own (only made when this environment has Project trends: a tbtrend folder).
+TREND_PASSWORDS = ["TBTREND_DB_PASSWORD", "TBTREND_APP_KEYS", "TBTREND_API_TOKEN_SALT", "TBTREND_ADMIN_JWT_SECRET",
+                   "TBTREND_TRANSFER_TOKEN_SALT", "TBTREND_JWT_SECRET", "TBTREND_ENCRYPTION_KEY"]
 # What each stack reads: (name in the container, name in secrets.env)
 STACKS = {
     "postgres": [("POSTGRES_PASSWORD", "POSTGRES_PASSWORD"), ("STRAPI_DB_PASSWORD", "STRAPI_DB_PASSWORD"),
@@ -61,13 +66,17 @@ STACKS = {
                ("STRAPI_ADMIN_TOKEN", "STRAPI_ADMIN_TOKEN"), ("ACTIVITY_INGEST_KEY", "ACTIVITY_INGEST_KEY")] + [(k, k) for k in (
                    "BREVO_API_KEY", "BREVO_SMS_SENDER", "NOTIFICATION_EMAIL_FROM", "TWILIO_ACCOUNT_SID",
                    "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER", "PUSHOVER_APP_TOKEN", "PUSHOVER_USER_KEY",
-                   "NOTIFICATION_STRAPI_KEY", "NOTIFICATION_CRON_SECRET")],
+                   "NOTIFICATION_STRAPI_KEY", "NOTIFICATION_CRON_SECRET", "TREND_STRAPI_TOKEN")],
     "tbactivity": [(k, k) for k in ("ACTIVITY_DB_PASSWORD", "ACTIVITY_INGEST_KEY", "ACTIVITY_IP_SALT", "STRAPI_READ_TOKEN")],
     "tbblog/strapi": [("DATABASE_PASSWORD", "TBBLOG_DB_PASSWORD"), ("APP_KEYS", "TBBLOG_APP_KEYS"),
                       ("API_TOKEN_SALT", "TBBLOG_API_TOKEN_SALT"), ("ADMIN_JWT_SECRET", "TBBLOG_ADMIN_JWT_SECRET"),
                       ("TRANSFER_TOKEN_SALT", "TBBLOG_TRANSFER_TOKEN_SALT"), ("JWT_SECRET", "TBBLOG_JWT_SECRET"),
                       ("ENCRYPTION_KEY", "TBBLOG_ENCRYPTION_KEY")],
     "tbblog/web": [("AUTH_SECRET", "TBBLOG_AUTH_SECRET"), ("REVALIDATE_SECRET", "TBBLOG_REVALIDATE_SECRET")],
+    "tbtrend": [("DATABASE_PASSWORD", "TBTREND_DB_PASSWORD"), ("APP_KEYS", "TBTREND_APP_KEYS"),
+                ("API_TOKEN_SALT", "TBTREND_API_TOKEN_SALT"), ("ADMIN_JWT_SECRET", "TBTREND_ADMIN_JWT_SECRET"),
+                ("TRANSFER_TOKEN_SALT", "TBTREND_TRANSFER_TOKEN_SALT"), ("JWT_SECRET", "TBTREND_JWT_SECRET"),
+                ("ENCRYPTION_KEY", "TBTREND_ENCRYPTION_KEY")],
 }
 # A blog installed by hand before tbown had it (tbblog/strapi.env.local, tbblog/web.env.local): its secrets are
 # taken into secrets.env the first time, so the database password, logins, API tokens and webhook keep working
@@ -108,6 +117,8 @@ def template(env, vals):
     out += [f"{k}={vals.get(k, '')}" for k in PASSWORDS]
     out += ["", "# === The blog's passwords (only with BLOG_HOST): made the same way, or taken from a blog installed by hand ==="]
     out += [f"{k}={vals.get(k, '')}" for k in BLOG_PASSWORDS]
+    out += ["", "# === Project trends' passwords (only with TRENDS=yes): made the same way ==="]
+    out += [f"{k}={vals.get(k, '')}" for k in TREND_PASSWORDS]
     return "\n".join(out) + "\n"
 
 
@@ -141,8 +152,13 @@ def main():
         print("has its database password. Put its values in secrets.env (TBBLOG_*), or copy strapi.env.local and web.env.local")
         print("of that install into $TB/tbblog/, then run this again.")
         return 1
+    trend = os.path.isdir(os.path.join(ENV_DIR, "tbtrend"))
+    if trend and not vals.get("TBTREND_DB_PASSWORD") and os.system("docker inspect tbtrend-strapi >/dev/null 2>&1") == 0:
+        print("STOP: the trend Strapi (tbtrend-strapi) already runs on this server, but secrets.env has no TBTREND_DB_PASSWORD.")
+        print("Copy the TBTREND_* lines of the secrets.env that made it (or your vault copy) here, then run this again.")
+        return 1
     made = []
-    for k in PASSWORDS + (BLOG_PASSWORDS if blog else []):
+    for k in PASSWORDS + (BLOG_PASSWORDS if blog else []) + (TREND_PASSWORDS if trend else []):
         if not vals.get(k):
             vals[k] = ",".join(rnd(32) for _ in range(4)) if k.endswith("APP_KEYS") else rnd()
             made.append(k)

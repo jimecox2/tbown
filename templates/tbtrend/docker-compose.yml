@@ -1,0 +1,29 @@
+# Project trends (optional, TRENDS=yes in tbapps.conf): the trend Strapi 5 (tbtrend-strapi). It stores the trend
+# snapshots that Timebars Cloud takes from published pubsets (collections trend-snapshots and trend-feed-keys).
+# Settings in .env.local, keys and passwords in .secrets.env (chmod 600), the image tag in .env (deploy.sh).
+# Its own database "tbtrend" on tbpgdb (deploy.sh makes it), never tbbe's "strapi".
+# Only Timebars Cloud talks to it, over tbnet (http://tbtrend-strapi:1340/api, with TREND_STRAPI_TOKEN). It has no
+# public name and no proxy route; port 1340 is bound to this server only, for its admin through an SSH tunnel:
+#   ssh -N -L 1340:127.0.0.1:1340 <server>     then open http://localhost:1340/admin
+services:
+  tbtrend-strapi:
+    image: jimecox807/tbtrend-strapi:${TBTREND_TAG:?run ./deploy.sh first, it sets TBTREND_TAG in .env}
+    container_name: tbtrend-strapi
+    restart: always
+    env_file: [.env.local, .secrets.env]   # settings (from apply) + keys and passwords (made where it runs)
+    environment:
+      NODE_ENV: production
+    ports:
+      - "127.0.0.1:1340:1340"
+    networks:
+      - tbnet
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:1340/_health',r=>process.exit(r.statusCode<400?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s    # Strapi takes a while to boot
+
+networks:
+  tbnet:
+    external: true          # shared by every Timebars container; created by deploy-all.sh

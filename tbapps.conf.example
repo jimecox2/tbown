@@ -72,6 +72,12 @@ LICENCE_MANAGERS=
 GLOBAL_ADMIN=
 # User activity logs (tbactivity): months kept, this one included (3 = this month and the two before). Empty = 3.
 ACTIVITY_RETENTION_MONTHS=3
+# Project trends: yes = a trend snapshot store (tbtrend-strapi, a Strapi 5 with its own database "tbtrend" on tbpgdb, no
+# public name) and the Trend column / capture popup in the apps; Timebars Cloud stores the snapshots and serves the
+# Trends reports. Sold with the container and own-the-code options. Empty = no. A section may set its own.
+TRENDS=no
+# Its API token: paste it into secrets.env on the server after the trend Strapi is up (DEPLOY.md, Project trends).
+TREND_STRAPI_TOKEN=
 
 # Each environment:
 #   SERVER_IP  its server's address, for the DNS list in DEPLOY.md - may stay empty until you have it

@@ -33,6 +33,8 @@ Contents
   - [16. Change a key, for example a new Strapi admin token](#16-change-a-key-for-example-a-new-strapi-admin-token)
   - [17. The blog (optional)](#17-the-blog-optional)
   - [18. Upgrade an environment to Strapi 5](#18-upgrade-an-environment-to-strapi-5)
+  - [19. User activity logging (tbactivity)](#19-user-activity-logging-tbactivity)
+  - [20. Project trends (optional, tbtrend)](#20-project-trends-optional-tbtrend)
 
 ## 1. Who does what
 
@@ -531,3 +533,26 @@ this server.
 - **If it is stopped** the apps keep working and simply drop their events; nothing piles up on the server's disk.
 - **Backup**: `05-backup.sh` adds `tbactivity.dump`. Restore by hand if ever needed:
   `docker exec -i tbpgdb pg_restore -U pgsuper -d tbactivity --clean < tbactivity.dump`.
+
+## 20. Project trends (optional, tbtrend)
+
+Container `tbtrend-strapi` (image `jimecox807/tbtrend-strapi`, a Strapi 5, port `127.0.0.1:1340`, network `tbnet`)
+stores the trend snapshots that Timebars Cloud takes from published pubsets. Only Timebars Cloud talks to it
+(`http://tbtrend-strapi:1340/api`, with `TREND_STRAPI_TOKEN`): it has no public name, no DNS record and no proxy
+route. `TRENDS=no` (the default) installs nothing of it, and the apps and Cloud show nothing of trends.
+
+- **Turn it on**: `TRENDS=yes` in tbapps.conf (in `[ALL]` or one environment's section), `bash scripts/apply.sh <ENV>`,
+  push the package, then on the server `bash $TB/scripts/03-make-passwords.sh && cd $TB && ./deploy-all.sh`. apply writes
+  `TREND_ENABLED=true` and `TREND_STRAPI_URL` into `tbhelp/.env.local` and `"trendEnabled": true` into
+  `tbrun/runtime-config.json`.
+- **Database**: its own database and role `tbtrend` on tbpgdb, made by `tbtrend/deploy.sh` the first time (password
+  `TBTREND_DB_PASSWORD` and the Strapi secrets `TBTREND_*` in `secrets.env`, made by `03-make-passwords.sh`).
+- **First time, in its admin** (`ssh -N -L 1340:127.0.0.1:1340 <server>` on your machine, then `http://localhost:1340/admin`):
+  create the first admin user, then *Settings → API Tokens* → a **Full access** token. Paste it into `$TB/secrets.env`
+  as `TREND_STRAPI_TOKEN`, then `bash $TB/scripts/03-make-passwords.sh && cd $TB && ./deploy-all.sh`.
+- **Main Strapi (tbbe)**: the `timebars` collection needs the Boolean fields `trend_capture` and `trend_include_l5`
+  (default false). The Trend tick on the Publishing page says so if they are missing.
+- **Keeping data**: snapshots are kept for good (AI estimating uses them as history); only a global admin deletes them
+  in Timebars Cloud. `05-backup.sh` adds `tbtrend.dump`. Restore by hand if ever needed:
+  `docker exec -i tbpgdb pg_restore -U pgsuper -d tbtrend --clean < tbtrend.dump`.
+- **If it is stopped** the apps and Cloud keep working; only trend capture and the Trends pages stop.

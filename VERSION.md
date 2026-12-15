@@ -18,6 +18,7 @@ settings, the tag in `.env`, network `tbnet`).
 | Timebars Cloud + AI (helpapp) | `jimecox807/tbhelpapp` | `2026.10.09` | routes `/api/ai/*` need your Gemini key; checks the Timebars Cloud login |
 | Blog Strapi 5 (optional, `BLOG_HOST`) | `jimecox807/tbblog-strapi` | `2026.10.24` | the blog's articles and editor accounts; own database `tbblog` on tbpgdb; admin at `https://<BLOG_ADMIN_HOST>/admin` |
 | Blog (optional, `BLOG_HOST`) | `jimecox807/tbblog-web` | `2026.10.24` | Next.js 14; its own tag (`TBBLOG_WEB_TAG`), asked separately from the blog Strapi's (`TBBLOG_STRAPI_TAG`) |
+| Trend Strapi 5 (optional, `TRENDS=yes`) | `jimecox807/tbtrend-strapi` | `2026.12.15` | Project trends: stores trend snapshots (collections `trend-snapshots`, `trend-feed-keys`); own database `tbtrend` on tbpgdb; no public name, only Timebars Cloud reaches it over tbnet |
 | Activity logging | `jimecox807/tbactivity` | `2026.12.03v2` | user activity events from tbwww, Cloud and tbrun; own database `tbactivity` on tbpgdb (made by its `deploy.sh`); apps work without it |
 | Database | `postgres` | `16` | official image; the seed (made on PostgreSQL 14) restores into it |
 | Database admin (optional) | `dpage/pgadmin4` | `latest` | profile `tools`; not started by `deploy.sh` |
