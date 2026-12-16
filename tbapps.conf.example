@@ -72,9 +72,10 @@ LICENCE_MANAGERS=
 GLOBAL_ADMIN=
 # User activity logs (tbactivity): months kept, this one included (3 = this month and the two before). Empty = 3.
 ACTIVITY_RETENTION_MONTHS=3
-# Project trends: yes = a trend snapshot store (tbtrend-strapi, a Strapi 5 with its own database "tbtrend" on tbpgdb, no
-# public name) and the Trend column / capture popup in the apps; Timebars Cloud stores the snapshots and serves the
-# Trends reports. Sold with the container and own-the-code options. Empty = no. A section may set its own.
+# Project trends: yes = a trend snapshot store (tbtrend-strapi, a Strapi 5 with its own database "tbtrend" on tbpgdb)
+# and the Trend column / capture popup in the apps; Timebars Cloud stores the snapshots and serves the Trends reports.
+# Sold with the container and own-the-code options. Empty = no. A section may set its own, and its TREND_ADMIN_HOST
+# (below, per environment).
 TRENDS=no
 # Its API token: paste it into secrets.env on the server after the trend Strapi is up (DEPLOY.md, Project trends).
 TREND_STRAPI_TOKEN=
@@ -97,6 +98,12 @@ TREND_STRAPI_TOKEN=
 #                  http://tbblog-strapi:1339, like the other names); editors' admin at https://<name>/admin.
 #                  Empty = no public name: reach it from your machine with an SSH tunnel
 #                  (ssh -N -L 1339:127.0.0.1:1339 <server>, then http://localhost:1339/admin).
+#
+# Project trends (only with TRENDS=yes):
+#   TREND_ADMIN_HOST  the public name of the trend Strapi's admin, e.g. tbbetrend.prod.com (DNS record and proxy route
+#                  http://tbtrend-strapi:1340, like the other names); admin at https://<name>/admin. Timebars Cloud
+#                  still calls it inside Docker. Empty = no public name: SSH tunnel
+#                  (ssh -N -L 1340:127.0.0.1:1340 <server>, then http://localhost:1340/admin).
 
 [DEV]
 SERVER_IP=
@@ -110,6 +117,7 @@ WEBSITE_HOST=www.dev.com
 CLOUD_HOST=cloud.dev.com
 BLOG_HOST=
 BLOG_ADMIN_HOST=
+TREND_ADMIN_HOST=
 
 [STAGING]
 SERVER_IP=
@@ -123,6 +131,7 @@ WEBSITE_HOST=www.staging.com
 CLOUD_HOST=cloud.staging.com
 BLOG_HOST=blog.staging.com
 BLOG_ADMIN_HOST=strapi.staging.com
+TREND_ADMIN_HOST=
 
 [PROD]
 SERVER_IP=
@@ -136,6 +145,7 @@ WEBSITE_HOST=www.prod.com
 CLOUD_HOST=cloud.prod.com
 BLOG_HOST=blog.prod.com
 BLOG_ADMIN_HOST=strapi.prod.com
+TREND_ADMIN_HOST=
 
 [TRAINING]
 SERVER_IP=
@@ -149,3 +159,4 @@ WEBSITE_HOST=www.training.com
 CLOUD_HOST=cloud.training.com
 BLOG_HOST=
 BLOG_ADMIN_HOST=
+TREND_ADMIN_HOST=

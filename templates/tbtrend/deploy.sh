@@ -8,6 +8,8 @@ STACK_TAG_VAR=TBTREND_TAG
 STACK_CONTAINER=tbtrend-strapi
 STACK_REQUIRED="DATABASE_PASSWORD APP_KEYS API_TOKEN_SALT ADMIN_JWT_SECRET TRANSFER_TOKEN_SALT JWT_SECRET ENCRYPTION_KEY"
 
+ADMIN_HOST=$(grep -s '^TREND_ADMIN_HOST=' ../environment.env | cut -d= -f2-)
+
 val() { grep -hE "^$1=" .env.local .secrets.env | tail -1 | cut -d= -f2-; }
 
 # The trend Strapi's own database on tbpgdb, never tbbe's. An existing role keeps its password: it must be the one
@@ -51,7 +53,7 @@ stack_check() {
 stack_after() {
   local code
   code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:1340/_health)
-  [ "$code" = 204 ] && echo "  Trend Strapi /_health answers 204 (admin: ssh -N -L 1340:127.0.0.1:1340 <server>, then http://localhost:1340/admin)" \
+  [ "$code" = 204 ] && echo "  Trend Strapi /_health answers 204 (admin: $(val PUBLIC_URL)/admin$([ -z "$ADMIN_HOST" ] && echo " through ssh -N -L 1340:127.0.0.1:1340 <server>"))" \
     || echo "  WARNING: trend Strapi /_health answered $code"
   grep -q '^TREND_STRAPI_TOKEN=.\+' ../secrets.env 2>/dev/null || {
     echo "  NOTE: TREND_STRAPI_TOKEN is empty - Timebars Cloud cannot store snapshots yet. In the trend Strapi's admin make the"

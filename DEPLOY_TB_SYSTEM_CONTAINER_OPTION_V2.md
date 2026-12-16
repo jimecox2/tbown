@@ -107,6 +107,7 @@ Open `tbapps.conf` in VS Code. `[ALL]` holds what every environment shares; each
 | `HELP_HOST`                                                                               | each section, optional | the help library's name. Empty = `CLOUD_HOST` with `help` for `cloud` (`cloud.prod.com` -> `help.prod.com`). It redirects to Cloud's `/help` and needs a DNS record like the others |
 | `BLOG_HOST`                                                                               | each section, optional | the blog's public name, typed in full (any domain). Empty = no blog in this environment ([section 17](#17-the-blog-optional)) |
 | `BLOG_ADMIN_HOST`                                                                         | each section, optional | the public name of the blog's Strapi admin (`https://<name>/admin`, route `http://tbblog-strapi:1339`). Empty = no name: reach it over an SSH tunnel |
+| `TREND_ADMIN_HOST`                                                                        | each section, optional | only with `TRENDS=yes`: the public name of the trend Strapi's admin (`https://<name>/admin`, route `http://tbtrend-strapi:1340`). Empty = no name: SSH tunnel ([section 20](#20-project-trends-optional-tbtrend)) |
 | `SERVER_IP`                                                                               | each section           | the server's address, for the DNS list in`DEPLOY.md`. May stay empty until you have it.                                                               |
 | `PROXY`                                                                                   | each section           | `caddy` = our Caddy container on the server; `own` = your proxy ([section 10](#10-your-own-proxy))                                                    |
 | `TLS`                                                                                     | each section           | `letsencrypt` = public names, ports 80/443 open to the internet; `internal` = Caddy's own certificates, for names only in internal DNS or hosts files |
@@ -537,9 +538,11 @@ this server.
 ## 20. Project trends (optional, tbtrend)
 
 Container `tbtrend-strapi` (image `jimecox807/tbtrend-strapi`, a Strapi 5, port `127.0.0.1:1340`, network `tbnet`)
-stores the trend snapshots that Timebars Cloud takes from published pubsets. Only Timebars Cloud talks to it
-(`http://tbtrend-strapi:1340/api`, with `TREND_STRAPI_TOKEN`): it has no public name, no DNS record and no proxy
-route. `TRENDS=no` (the default) installs nothing of it, and the apps and Cloud show nothing of trends.
+stores the trend snapshots that Timebars Cloud takes from published pubsets. Only Timebars Cloud reads and writes it,
+always over tbnet (`http://tbtrend-strapi:1340/api`, with `TREND_STRAPI_TOKEN`). Its admin gets a public name with
+`TREND_ADMIN_HOST` (e.g. `tbbetrend.timebars.com`: a DNS record and the proxy route `http://tbtrend-strapi:1340`, like the
+other names; Strapi's own login protects `/admin`, and the API answers only to the token). Without one it is reached
+through an SSH tunnel. `TRENDS=no` (the default) installs nothing of it, and the apps and Cloud show nothing of trends.
 
 - **Turn it on**: `TRENDS=yes` in tbapps.conf (in `[ALL]` or one environment's section), `bash scripts/apply.sh <ENV>`,
   push the package, then on the server `bash $TB/scripts/03-make-passwords.sh && cd $TB && ./deploy-all.sh`. apply writes
@@ -547,7 +550,8 @@ route. `TRENDS=no` (the default) installs nothing of it, and the apps and Cloud 
   `tbrun/runtime-config.json`.
 - **Database**: its own database and role `tbtrend` on tbpgdb, made by `tbtrend/deploy.sh` the first time (password
   `TBTREND_DB_PASSWORD` and the Strapi secrets `TBTREND_*` in `secrets.env`, made by `03-make-passwords.sh`).
-- **First time, in its admin** (`ssh -N -L 1340:127.0.0.1:1340 <server>` on your machine, then `http://localhost:1340/admin`):
+- **First time, in its admin** (`https://<TREND_ADMIN_HOST>/admin`; without one run `ssh -N -L 1340:127.0.0.1:1340 <server>`
+  on your machine and open `http://localhost:1340/admin`):
   create the first admin user, then *Settings → API Tokens* → a **Full access** token. Paste it into `$TB/secrets.env`
   as `TREND_STRAPI_TOKEN`, then `bash $TB/scripts/03-make-passwords.sh && cd $TB && ./deploy-all.sh`.
 - **Main Strapi (tbbe)**: the `timebars` collection needs the Boolean fields `trend_capture` and `trend_include_l5`

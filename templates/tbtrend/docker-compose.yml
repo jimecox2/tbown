@@ -2,8 +2,9 @@
 # snapshots that Timebars Cloud takes from published pubsets (collections trend-snapshots and trend-feed-keys).
 # Settings in .env.local, keys and passwords in .secrets.env (chmod 600), the image tag in .env (deploy.sh).
 # Its own database "tbtrend" on tbpgdb (deploy.sh makes it), never tbbe's "strapi".
-# Only Timebars Cloud talks to it, over tbnet (http://tbtrend-strapi:1340/api, with TREND_STRAPI_TOKEN). It has no
-# public name and no proxy route; port 1340 is bound to this server only, for its admin through an SSH tunnel:
+# Only Timebars Cloud reads and writes it, over tbnet (http://tbtrend-strapi:1340/api, with TREND_STRAPI_TOKEN).
+# Its admin (/admin) is public only through TREND_ADMIN_HOST (route http://tbtrend-strapi:1340; Strapi's login
+# protects it, the API answers only to the token). Without a name, from your machine:
 #   ssh -N -L 1340:127.0.0.1:1340 <server>     then open http://localhost:1340/admin
 services:
   tbtrend-strapi:
