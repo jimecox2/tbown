@@ -100,7 +100,7 @@ TREND_STRAPI_TOKEN=
 #                  (ssh -N -L 1339:127.0.0.1:1339 <server>, then http://localhost:1339/admin).
 #
 # Project trends (only with TRENDS=yes):
-#   TREND_ADMIN_HOST  the public name of the trend Strapi's admin, e.g. tbbetrend.prod.com (DNS record and proxy route
+#   TREND_ADMIN_HOST  the public name of the trend Strapi's admin, e.g. tbtrend.prod.com (DNS record and proxy route
 #                  http://tbtrend-strapi:1340, like the other names); admin at https://<name>/admin. Timebars Cloud
 #                  still calls it inside Docker. Empty = no public name: SSH tunnel
 #                  (ssh -N -L 1340:127.0.0.1:1340 <server>, then http://localhost:1340/admin).

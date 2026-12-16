@@ -540,7 +540,7 @@ this server.
 Container `tbtrend-strapi` (image `jimecox807/tbtrend-strapi`, a Strapi 5, port `127.0.0.1:1340`, network `tbnet`)
 stores the trend snapshots that Timebars Cloud takes from published pubsets. Only Timebars Cloud reads and writes it,
 always over tbnet (`http://tbtrend-strapi:1340/api`, with `TREND_STRAPI_TOKEN`). Its admin gets a public name with
-`TREND_ADMIN_HOST` (e.g. `tbbetrend.timebars.com`: a DNS record and the proxy route `http://tbtrend-strapi:1340`, like the
+`TREND_ADMIN_HOST` (e.g. `tbtrend.timebars.com`: a DNS record and the proxy route `http://tbtrend-strapi:1340`, like the
 other names; Strapi's own login protects `/admin`, and the API answers only to the token). Without one it is reached
 through an SSH tunnel. `TRENDS=no` (the default) installs nothing of it, and the apps and Cloud show nothing of trends.
 
